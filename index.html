@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Animation Studio Pro</title>
+<meta name="claude:search" content="Prototipo de un creador de videos a partir de texto. Se describe una idea, la IA propone escenas y se ven en una vista previa animada con línea de tiempo. Estudio oscuro con acento ámbar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f3f4f8;--panel:#fff;--ink:#171a2b;--mute:#5c6078;--line:#d6d8e4;--acc:#ffb224;box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10142a;--panel:#191e3a;--ink:#eef0fa;--mute:#a4a9c8;--line:#30375e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10142a;--panel:#191e3a;--ink:#eef0fa;--mute:#a4a9c8;--line:#30375e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:20px 16px}
+h1{font-size:1.6rem;margin:0 0 14px;font-weight:800}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:16px}
+@media(max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+textarea,input,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+textarea,input{width:100%}
+label{display:block;margin:0 0 4px;color:var(--mute)}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--acc);border-color:var(--acc);color:#171a2b}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--acc)}
+canvas{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;display:block}
+.bar{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+#tl{display:flex;gap:3px;overflow-x:auto;padding:4px 0}
+#tl button{min-width:74px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:5px solid var(--line)}
+#tl button.on{border-top-color:var(--acc)}
+#ed{display:grid;gap:8px;margin-top:8px}
+p.note{color:var(--mute);margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Animation Studio Pro</h1>
+<div class="grid">
+<section>
+<label for="idea">Describe tu video</label>
+<textarea id="idea" rows="4">Video cinematográfico sobre el futuro de la inteligencia artificial</textarea>
+<div class="bar"><button class="main" id="gen">Crear escenas</button></div>
+<p class="note" id="msg" role="status">Se muestra un ejemplo. Escribe tu idea y crea tus escenas.</p>
+<p class="note">Prototipo: la IA escribe el guion y las escenas. Las imágenes son animaciones simples, todavía no video generado.</p>
+</section>
+<section>
+<canvas id="c" width="960" height="540" aria-label="Vista previa"></canvas>
+<div class="bar"><button id="play">Reproducir</button><span id="time"></span><button id="voice" aria-pressed="false">Voz: apagada</button></div>
+<div id="tl"></div>
+<div id="ed">
+<div><label for="t">Título de la escena</label><input id="t"></div>
+<div><label for="n">Narración</label><textarea id="n" rows="2"></textarea></div>
+<div><label for="d">Duración (segundos)</label><input id="d" type="number" min="2" max="30"></div>
+</div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),x=$('c').getContext('2d');
+let S=[
+{title:'Una ciudad que piensa',narration:'El futuro ya empezó a construirse.',seconds:4,c1:'#2b1055',c2:'#d53a9d'},
+{title:'Personas y máquinas',narration:'La tecnología amplía lo que podemos imaginar.',seconds:5,c1:'#04263b',c2:'#1d9a94'},
+{title:'Hacia lo desconocido',narration:'El siguiente paso lo decidimos nosotros.',seconds:4,c1:'#0b0f2e',c2:'#e4792b'}];
+let sel=0,T=0,playing=false,last=0,voice=false,spoken=-1;
+const total=()=>S.reduce((a,s)=>a+s.seconds,0);
+function at(t){let a=0;for(let i=0;i<S.length;i++){if(t<a+S[i].seconds)return[i,(t-a)/S[i].seconds];a+=S[i].seconds}return[S.length-1,1]}
+function wrap(text,y,size){x.font=`600 ${size}px 'Bricolage Grotesque',sans-serif`;let l='';for(const w of text.split(' ')){if(x.measureText(l+w).width>840&&l){x.fillText(l,480,y);y+=size*1.2;l=''}l+=w+' '}x.fillText(l,480,y)}
+function draw(){
+const[i,p]=playing||T>0?at(T):[sel,.5],s=S[i];
+const g=x.createLinearGradient(0,0,960*(.4+p*.6),540);g.addColorStop(0,s.c1);g.addColorStop(1,s.c2);x.fillStyle=g;x.fillRect(0,0,960,540);
+x.fillStyle='rgba(255,255,255,.12)';
+for(let k=0;k<28;k++){x.beginPath();x.arc((k*173+p*120*(1+k%3))%1000-20,(k*97)%540,3+k%5*3,0,7);x.fill()}
+x.textAlign='center';x.fillStyle='#fff';x.globalAlpha=playing?Math.min(1,p*5):1;
+wrap(s.title,230+(1-Math.min(1,p*3))*30,54);
+x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,420,960,120);x.fillStyle='#fff';wrap(s.narration,470,28);x.globalAlpha=1;
+$('time').textContent=T.toFixed(1)+' / '+total()+' s';
+if(playing&&voice&&spoken!==i){spoken=i;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s.narration);u.lang='es-ES';speechSynthesis.speak(u)}catch(e){}}
+}
+function timeline(){$('tl').replaceChildren(...S.map((s,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+s.title;b.style.flex=s.seconds+' 0 0';b.className=i===sel?'on':'';b.onclick=()=>{stop();T=0;pick(i)};return b}))}
+function pick(i){sel=i;const s=S[i];$('t').value=s.title;$('n').value=s.narration;$('d').value=s.seconds;timeline();draw()}
+function stop(){playing=false;$('play').textContent='Reproducir';try{speechSynthesis.cancel()}catch(e){}}
+function tick(now){if(!playing)return;T+=(now-last)/1000;last=now;if(T>=total()){T=0;playing=false;$('play').textContent='Reproducir';draw();return}const i=at(T)[0];if(i!==sel)pick(i);draw();requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing){stop();return}playing=true;spoken=-1;$('play').textContent='Pausar';last=performance.now();requestAnimationFrame(tick)};
+$('voice').onclick=e=>{voice=!voice;spoken=-1;e.target.textContent='Voz: '+(voice?'activada':'apagada');e.target.setAttribute('aria-pressed',voice);if(!voice)try{speechSynthesis.cancel()}catch(e){}};
+$('t').oninput=e=>{S[sel].title=e.target.value;timeline();draw()};
+$('n').oninput=e=>{S[sel].narration=e.target.value;draw()};
+$('d').onchange=e=>{S[sel].seconds=Math.min(30,Math.max(2,+e.target.value||4));stop();T=0;pick(sel)};
+const ai=window.claude?window.claude.use('sample'):Promise.resolve(null);
+$('gen').onclick=async()=>{
+const idea=$('idea').value.trim(),m=$('msg'),b=$('gen');
+if(!idea){m.textContent='Escribe primero una idea.';return}
+b.disabled=true;m.textContent='Creando escenas…';
+try{
+const sample=await ai;
+if(!sample){m.textContent='La IA no está disponible en esta vista. Puedes editar el ejemplo.';return}
+const r=await sample.json('Crea un guion gráfico en español para un video sobre: '+idea+'\nResponde solo con un arreglo JSON de 4 a 6 objetos {"title":"máximo 6 palabras","narration":"máximo 14 palabras","seconds":número de 3 a 7,"c1":"#rrggbb oscuro","c2":"#rrggbb"}.');
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#222a55';
+const n=r.slice(0,8).map(s=>({title:String(s.title),narration:String(s.narration),seconds:Math.min(30,Math.max(2,Math.round(s.seconds)||4)),c1:hex(s.c1),c2:hex(s.c2)}));
+if(!n.length)throw 0;
+stop();S=n;T=0;pick(0);m.textContent='Listo: '+n.length+' escenas. Puedes editarlas.';
+}catch(e){m.textContent='No se pudieron crear las escenas. Inténtalo de nuevo en un momento.'}
+finally{b.disabled=false}
+};
+pick(0);
+document.fonts&&document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
