@@ -1,0 +1,12 @@
+¡Muy bien, **`index.html` ya está en tu repositorio**! No necesitas crear otro archivo, así que pulsa **Cancel changes**.
+
+Ahora publícalo como página web:
+
+1. Entra en **Settings**, en la barra superior del repositorio.
+2. En el menú izquierdo, pulsa **Pages**.
+3. En **Source**, elige **Deploy from a branch**.
+4. En **Branch**, elige **main** y la carpeta **/ (root)**, y pulsa **Save**.
+5. Espera unos minutos y abre:
+   `https://elbufalo2016-source.github.io/ANIMACION-Y-EDICION/`
+
+Si no puedes activar Pages, revisa que el repositorio sea **público**. Cuando abra la página, prueba **Reproducir** y envíame una captura si algo falla.
